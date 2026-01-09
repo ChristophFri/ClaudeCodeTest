@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌀 COSMIC CHAOS 🌀</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: none;
+        }
+
+        body {
+            overflow: hidden;
+            font-family: 'Courier New', monospace;
+            background: #000;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        #particle-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 2;
+        }
+
+        .content {
+            position: relative;
+            z-index: 3;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            color: white;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        h1 {
+            font-size: 5rem;
+            font-weight: bold;
+            background: linear-gradient(45deg, #ff00ff, #00ffff, #ffff00, #ff00ff);
+            background-size: 400% 400%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: rainbow 3s ease infinite, glitch 1.5s infinite;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+            letter-spacing: 0.5rem;
+        }
+
+        @keyframes rainbow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes glitch {
+            0%, 100% { transform: translate(0); }
+            20% { transform: translate(-5px, 5px); }
+            40% { transform: translate(-5px, -5px); }
+            60% { transform: translate(5px, 5px); }
+            80% { transform: translate(5px, -5px); }
+        }
+
+        .subtitle {
+            font-size: 1.5rem;
+            margin-top: 2rem;
+            opacity: 0;
+            animation: fadeInOut 4s ease-in-out infinite;
+            color: #00ff00;
+            text-shadow: 0 0 10px #00ff00;
+        }
+
+        @keyframes fadeInOut {
+            0%, 100% { opacity: 0; transform: translateY(20px); }
+            50% { opacity: 1; transform: translateY(0); }
+        }
+
+        .floating-shapes {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .shape {
+            position: absolute;
+            opacity: 0.6;
+            animation: float 10s infinite ease-in-out;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(100px, -100px) rotate(90deg); }
+            50% { transform: translate(-100px, 100px) rotate(180deg); }
+            75% { transform: translate(100px, 100px) rotate(270deg); }
+        }
+
+        .circle {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            border: 3px solid;
+        }
+
+        .square {
+            width: 80px;
+            height: 80px;
+            border: 3px solid;
+        }
+
+        .triangle {
+            width: 0;
+            height: 0;
+            border-left: 50px solid transparent;
+            border-right: 50px solid transparent;
+            border-bottom: 86px solid;
+        }
+
+        #cursor {
+            position: fixed;
+            width: 30px;
+            height: 30px;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transition: all 0.1s ease;
+            box-shadow: 0 0 20px #fff, 0 0 40px #fff;
+        }
+
+        #cursor.click {
+            transform: scale(2);
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .click-ripple {
+            position: fixed;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9998;
+            animation: ripple 1s ease-out forwards;
+        }
+
+        @keyframes ripple {
+            0% {
+                width: 0;
+                height: 0;
+                opacity: 1;
+            }
+            100% {
+                width: 300px;
+                height: 300px;
+                opacity: 0;
+            }
+        }
+
+        .message {
+            position: fixed;
+            font-size: 2rem;
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 9997;
+            animation: messageFloat 2s ease-out forwards;
+            text-shadow: 0 0 10px currentColor;
+        }
+
+        @keyframes messageFloat {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-100px) scale(1.5);
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bg-canvas"></canvas>
+    <canvas id="particle-canvas"></canvas>
+
+    <div class="floating-shapes">
+        <div class="shape circle" style="top: 10%; left: 10%; border-color: #ff00ff; animation-delay: 0s;"></div>
+        <div class="shape square" style="top: 70%; left: 80%; border-color: #00ffff; animation-delay: 1s;"></div>
+        <div class="shape triangle" style="top: 50%; left: 20%; border-bottom-color: #ffff00; animation-delay: 2s;"></div>
+        <div class="shape circle" style="top: 30%; left: 70%; border-color: #ff6600; animation-delay: 3s;"></div>
+        <div class="shape square" style="top: 80%; left: 30%; border-color: #00ff00; animation-delay: 4s;"></div>
+    </div>
+
+    <div id="cursor"></div>
+
+    <div class="content">
+        <h1>COSMIC CHAOS</h1>
+        <p class="subtitle">MOVE YOUR MOUSE • CLICK ANYWHERE • EMBRACE THE MADNESS</p>
+    </div>
+
+    <script>
+        // Background gradient animation
+        const bgCanvas = document.getElementById('bg-canvas');
+        const bgCtx = bgCanvas.getContext('2d');
+        bgCanvas.width = window.innerWidth;
+        bgCanvas.height = window.innerHeight;
+
+        let bgHue = 0;
+
+        function animateBackground() {
+            bgHue += 0.5;
+            const gradient = bgCtx.createRadialGradient(
+                window.innerWidth / 2, window.innerHeight / 2, 0,
+                window.innerWidth / 2, window.innerHeight / 2, window.innerWidth / 2
+            );
+            gradient.addColorStop(0, `hsl(${bgHue}, 100%, 10%)`);
+            gradient.addColorStop(0.5, `hsl(${bgHue + 60}, 100%, 5%)`);
+            gradient.addColorStop(1, `hsl(${bgHue + 120}, 100%, 3%)`);
+
+            bgCtx.fillStyle = gradient;
+            bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+
+            requestAnimationFrame(animateBackground);
+        }
+
+        // Particle system
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const particles = [];
+        const particleCount = 100;
+        let mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 5 + 1;
+                this.speedX = Math.random() * 3 - 1.5;
+                this.speedY = Math.random() * 3 - 1.5;
+                this.color = `hsl(${Math.random() * 360}, 100%, 50%)`;
+            }
+
+            update() {
+                // Move towards mouse
+                const dx = mouse.x - this.x;
+                const dy = mouse.y - this.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < 150) {
+                    const force = (150 - distance) / 150;
+                    this.speedX += (dx / distance) * force * 0.5;
+                    this.speedY += (dy / distance) * force * 0.5;
+                }
+
+                this.x += this.speedX;
+                this.y += this.speedY;
+
+                // Friction
+                this.speedX *= 0.95;
+                this.speedY *= 0.95;
+
+                // Bounce off edges
+                if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+
+                // Keep in bounds
+                this.x = Math.max(0, Math.min(canvas.width, this.x));
+                this.y = Math.max(0, Math.min(canvas.height, this.y));
+            }
+
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        for (let i = 0; i < particleCount; i++) {
+            particles.push(new Particle());
+        }
+
+        function connectParticles() {
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < 100) {
+                        ctx.strokeStyle = `rgba(255, 255, 255, ${1 - distance / 100})`;
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            particles.forEach(particle => {
+                particle.update();
+                particle.draw();
+            });
+
+            connectParticles();
+
+            requestAnimationFrame(animate);
+        }
+
+        // Custom cursor
+        const cursor = document.getElementById('cursor');
+
+        document.addEventListener('mousemove', (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+            cursor.style.left = e.clientX - 15 + 'px';
+            cursor.style.top = e.clientY - 15 + 'px';
+        });
+
+        // Click effects
+        const messages = ['WOW!', 'BOOM!', 'ZAP!', 'POW!', 'WOAH!', 'COSMIC!', 'RADICAL!', 'GNARLY!', 'TUBULAR!'];
+
+        document.addEventListener('click', (e) => {
+            // Cursor animation
+            cursor.classList.add('click');
+            setTimeout(() => cursor.classList.remove('click'), 200);
+
+            // Ripple effect
+            const ripple = document.createElement('div');
+            ripple.className = 'click-ripple';
+            ripple.style.left = (e.clientX - 150) + 'px';
+            ripple.style.top = (e.clientY - 150) + 'px';
+            document.body.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 1000);
+
+            // Random message
+            const message = document.createElement('div');
+            message.className = 'message';
+            message.textContent = messages[Math.floor(Math.random() * messages.length)];
+            message.style.left = e.clientX + 'px';
+            message.style.top = e.clientY + 'px';
+            message.style.color = `hsl(${Math.random() * 360}, 100%, 50%)`;
+            document.body.appendChild(message);
+            setTimeout(() => message.remove(), 2000);
+
+            // Add explosion particles
+            for (let i = 0; i < 10; i++) {
+                const particle = new Particle();
+                particle.x = e.clientX;
+                particle.y = e.clientY;
+                particle.speedX = (Math.random() - 0.5) * 10;
+                particle.speedY = (Math.random() - 0.5) * 10;
+                particles.push(particle);
+            }
+            setTimeout(() => {
+                for (let i = 0; i < 10; i++) {
+                    particles.pop();
+                }
+            }, 2000);
+        });
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            bgCanvas.width = window.innerWidth;
+            bgCanvas.height = window.innerHeight;
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // Start animations
+        animateBackground();
+        animate();
+
+        // Easter egg: Konami code
+        let konamiCode = [];
+        const konamiPattern = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+
+        document.addEventListener('keydown', (e) => {
+            konamiCode.push(e.key);
+            konamiCode = konamiCode.slice(-10);
+
+            if (konamiCode.join(',') === konamiPattern.join(',')) {
+                document.body.style.animation = 'rainbow 1s ease infinite';
+                for (let i = 0; i < 100; i++) {
+                    particles.push(new Particle());
+                }
+                alert('🎮 KONAMI CODE ACTIVATED! ULTRA CHAOS MODE! 🎮');
+            }
+        });
+    </script>
+</body>
+</html>
